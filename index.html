@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Four-Bar Mechanism Synthesis</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div id="topbar">
+        <h1>Four-Bar Synthesis</h1>
+        <span id="pt-count">0 / 4 pts</span>
+        <div class="sep"></div>
+        <button onclick="solve()">Solve</button>
+        <button onclick="resetpoints()">Reset</button>
+        <button onclick="undo()">Undo</button>
+        <div class="sep"></div>
+        <button id="pause-btn" onclick="togglePause()" style="min-width:62px">⏸ Pause</button>
+        <button onclick="toggleBranch()">⇄ Branch</button>
+        <button class="btn-warn" onclick="toggleErrorPanel()">⚠ Error</button>
+        <div class="sep"></div>
+        <button onclick="zoomBy(1.2)">+</button>
+        <span id="zoom-label">100%</span>
+        <button onclick="zoomBy(1/1.2)">-</button>
+        <button onclick="resetView()">Fit</button>
+    </div>
+
+    <div id="main">
+        <div id="canvas-wrap">
+            <canvas id="canvas"></canvas>
+            <div id="coords">x: 0 y: 0</div>
+        </div>
+
+        <div id="panel">
+            <div class="section">
+                <div class="section-title">Free Angles</div>
+                <div class="slider-row">
+                    <label>γ₁ <span id="g1-val">20°</span></label>
+                    <input type="range" id="g1" min="1" max="359" value="20"
+                        oninput="document.getElementById('g1-val').textContent=this.value+'°'">
+                </div>
+                <div class="slider-row">
+                    <label>γ₂ <span id="g2-val">345°</span></label>
+                    <input type="range" id="g2" min="1" max="359" value="345"
+                        oninput="document.getElementById('g2-val').textContent=this.value+'°'">
+                </div>
+                <div style="display: flex; gap: 6px; margin-top: 2px;">
+                    <button class="btn-primary" style="flex:1" onclick="optimizeGammas()">⚙ Optimise γ's</button>
+                    <button class="btn-warn" style="flex:1" onclick="resetGammas()">⟳ Reset γ's</button>
+                </div>
+                <div style="margin-top:4px;">
+                    <button class="btn-primary" style="width:100%; background:#7c3aed;" onclick="optimizeFull()">🔬 Full Optimise (γ + φ)</button>
+                </div>
+                <div id="opt-status" style="font-size:11px;color:#7c3aed;margin-top:4px;min-height:15px;"></div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Animation</div>
+                <div class="speed-row">
+                    <label>Speed</label>
+                    <input type="range" id="speed-slider" min="1" max="10" value="5" oninput="updateSpeed(this.value)"
+                        style="flex:1">
+                    <span id="speed-val">5×</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Link Lengths</div>
+                <div class="stat-row"><span class="k">r₀ ground</span> <span class="v" id="s-r0">—</span></div>
+                <div class="stat-row"><span class="k">r₁ crank</span> <span class="v" id="s-r1">—</span></div>
+                <div class="stat-row"><span class="k">r₃ follower</span><span class="v" id="s-r3">—</span></div>
+                <div class="stat-row"><span class="k">r₅ coupler</span><span class="v" id="s-r5">—</span></div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Quality</div>
+                <div class="stat-row"><span class="k">Grashof</span> <span class="v" id="s-grashof">—</span></div>
+                <div class="stat-row"><span class="k">Link ratio</span> <span class="v" id="s-ratio">—</span></div>
+                <div class="stat-row"><span class="k">θ crank</span> <span class="v" id="s-theta">—</span></div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Prescribed Angles (φ)</div>
+                <div class="stat-row"><span class="k">φ₂</span><span class="v" id="s-phi2">12.0°</span></div>
+                <div class="stat-row"><span class="k">φ₃</span><span class="v" id="s-phi3">34.0°</span></div>
+                <div class="stat-row"><span class="k">φ₄</span><span class="v" id="s-phi4">84.0°</span></div>
+                <div style="font-size:10px;color:#999;margin-top:3px;">Updated by Full Optimise</div>
+            </div>
+                <div id="error-panel">
+                    <div class="err-row"><span class="err-label">Err P1:</span><span class="err-val" id="ep1">—</span>
+                    </div>
+                    <div class="err-row"><span class="err-label">Err P2:</span><span class="err-val" id="ep2">—</span>
+                    </div>
+                    <div class="err-row"><span class="err-label">Err P3:</span><span class="err-val" id="ep3">—</span>
+                    </div>
+                    <div class="err-row"><span class="err-label">Err P4:</span><span class="err-val" id="ep4">—</span>
+                    </div>
+                    <div class="err-row" style="margin-top:4px;border-top:1px solid #f0c090;padding-top:4px">
+                        <span class="err-label">RMS:</span><span class="err-val" id="ep-rms">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Controls</div>
+                <div class="hint">
+                    Click → place point<br>
+                    Scroll → zoom<br>
+                    Space + drag → pan<br>
+                    Middle-drag → pan
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
